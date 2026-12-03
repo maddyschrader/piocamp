@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+/*
+ * PioCamp design tokens. Change brand colors here, in one place.
+ * TypeScript mirror: src/lib/theme.ts (contrast is tested there).
+ * Tailwind v4 reads tokens from @theme below (no tailwind.config.ts needed).
+ */
+:root {
+  /* PioCare core palette */
+  --navy: #1c2b4a; /* primary: headers, nav, hero backgrounds, primary text on light */
+  --teal: #1bbcd4; /* secondary: tags, icons, accents on navy */
+  --teal-text: #0a7a8c; /* teal for text, links and focus rings on light (AA) */
+  --amber: #f5a623; /* accent: primary CTA buttons (with navy text) */
+  --cream: #f7f7f3; /* page background */
+  --white: #ffffff; /* cards */
+  --ink: #1c2b4a; /* body text */
+  --muted: #5b6577; /* secondary text */
+  --border: #e3e5ea;
+
+  /* status */
+  --success: #2e9e6b;
+  --success-text: #237a53;
+  --warning: #f5a623;
+  --danger: #d64545;
+  --danger-text: #b83232;
+
+  --radius: 1rem;
+}
+
+@theme inline {
+  --color-navy: var(--navy);
+  --color-teal: var(--teal);
+  --color-teal-text: var(--teal-text);
+  --color-amber: var(--amber);
+  --color-cream: var(--cream);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-success: var(--success);
+  --color-success-text: var(--success-text);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-danger-text: var(--danger-text);
+
+  /* shadcn/ui semantic names, mapped to PioCare tokens */
+  --color-background: var(--cream);
+  --color-foreground: var(--ink);
+  --color-card: var(--white);
+  --color-card-foreground: var(--ink);
+  --color-primary: var(--amber);
+  --color-primary-foreground: var(--navy);
+  --color-secondary: var(--navy);
+  --color-secondary-foreground: var(--white);
+  --color-accent: var(--teal);
+  --color-muted-foreground: var(--muted);
+  --color-destructive: var(--danger-text);
+  --color-input: var(--border);
+  --color-ring: var(--teal-text);
+
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-dm-serif), ui-serif, Georgia, serif;
+
+  --radius-lg: var(--radius);
+  --radius-2xl: 1rem;
+
+  --shadow-soft: 0 1px 2px rgb(28 43 74 / 0.04), 0 4px 16px rgb(28 43 74 / 0.06);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--cream);
+    color: var(--ink);
+    font-family: var(--font-sans);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    color: var(--navy);
+  }
+  a {
+    color: var(--teal-text);
+  }
+  /* Visible keyboard focus everywhere (WCAG 2.4.7) */
+  :focus-visible {
+    outline: 3px solid var(--teal-text);
+    outline-offset: 2px;
+    /* white inner ring keeps focus visible on navy areas too */
+    box-shadow: 0 0 0 2px #ffffff;
+  }
+  .on-dark :focus-visible {
+    outline-color: var(--teal);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

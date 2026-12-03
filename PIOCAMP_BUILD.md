@@ -404,9 +404,22 @@ Claude Code: when a phase needs one of these, tell me exactly what to sign up fo
 
 ### Decisions
 - 2026-12-03: Ignore branch `claude/peaceful-thompson-yca44a` (earlier Prisma-based build). Start fresh on `claude/awesome-pascal-gkys66` with the Supabase stack in this spec. Nothing merged or copied from it. (Tim)
+- 2026-12-03 (Phase 0): **Teal text color is `#0A7A8C`, not `#0E8FA3`.** The spec's `#0E8FA3` measures 3.83:1 on white and 3.57:1 on cream, below the 4.5:1 AA minimum. `#0A7A8C` gives 5.03:1 / 4.68:1. Spec teal `#1BBCD4` is still used for accents and for links on navy (6.15:1).
+- 2026-12-03 (Phase 0): Status colors as text/badges use darker variants: danger `#B83232` (spec `#D64545` is 4.38:1) and success `#237A53` (spec `#2E9E6B` is 3.38:1). Spec values are kept as tokens for non-text uses.
+- 2026-12-03 (Phase 0): 8-color accent palette (camp types + one per child on the calendar): navy, teal `#0A7A8C`, amber, plum `#7A3E8E`, coral `#B8452A`, forest `#2D6A3E`, sky `#2F64A8`, rose `#A8336A`. Each has a text color that passes 4.5:1 (tested in `src/lib/theme.test.ts`). Color is never the only signal; labels always accompany it.
+- 2026-12-03 (Phase 0): **Tailwind v4** (current default with Next 15). v4 reads tokens from `@theme` in `globals.css`, so there is no `tailwind.config.ts`; tokens live in `globals.css` (CSS) and `src/lib/theme.ts` (TS).
+- 2026-12-03 (Phase 0): shadcn/ui CLI can't reach `ui.shadcn.com` from this build environment. Components are written by hand in shadcn's structure (`components.json`, `src/components/ui/*`, Radix + cva + tailwind-merge), so the CLI can add more later from a normal machine.
+- 2026-12-03 (Phase 0): Local Supabase images are pulled from Docker Hub (`SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io`) because GitHub's container registry is blocked here. No effect on hosted Supabase.
+- 2026-12-03 (Phase 0): **Admin sign-up requires an allowlisted email** (`admin_allowlist` table, service-role only; `npm run admin:allow -- email`). The DB trigger refuses admin sign-ups otherwise, so nobody can make themselves an admin. Local seed pre-approves `admin@piocamp.test`.
+- 2026-12-03 (Phase 0): Roles: self sign-up can only create `family_owner` (via `/signup`) or `camp_owner` (via `/camps/signup`). `family_member`, `camp_manager` and `camp_staff` will be assigned by invite flows (Phases 3 and 5). Users can't change their own role (column-level grants; verified).
+- 2026-12-03 (Phase 0): Admins can open all three portals (needed for support). Families and camp users are redirected to their own portal. Enforced in middleware and again in each portal layout.
+- 2026-12-03 (Phase 0): Magic link only signs in existing accounts (`shouldCreateUser: false`), so every account goes through a sign-up page that assigns its role. The response is the same whether or not the email exists.
+- 2026-12-03 (Phase 0): Portal URLs: Family dashboard `/family`, Camp Portal `/camp`, Admin `/admin` (sign-in at `/admin/login`). The public directory is `/camps`; `login` and `signup` are reserved and can't be camp slugs.
+- 2026-12-03 (Phase 0): Auth forms use server actions + Zod (shared schemas in `src/lib/auth/schemas.ts`) and work without JavaScript. React Hook Form comes in with the bigger forms (Phase 3 onboarding).
+- 2026-12-03 (Phase 0): Google sign-in (optional in spec) is not built yet. MFA for admins/camp owners is deferred to Phase 7 hardening.
 
 ### Phase status
-- [ ] Phase 0 — Foundation
+- [x] Phase 0 — Foundation (2026-12-03; awaiting Tim's OK)
 - [ ] Phase 1 — Data model + seed data
 - [ ] Phase 2 — Family discovery
 - [ ] Phase 3 — Family profiles & dashboard
