@@ -403,7 +403,7 @@ Claude Code: when a phase needs one of these, tell me exactly what to sign up fo
 ## 14. Build Log (Claude Code keeps this updated)
 
 ### Decisions
-- _(record choices made where the spec was unclear)_
+- 2026-12-03: Ignore branch `claude/peaceful-thompson-yca44a` (earlier Prisma-based build). Start fresh on `claude/awesome-pascal-gkys66` with the Supabase stack in this spec. Nothing merged or copied from it. (Tim)
 
 ### Phase status
 - [ ] Phase 0 — Foundation
@@ -416,5 +416,6 @@ Claude Code: when a phase needs one of these, tell me exactly what to sign up fo
 - [ ] Phase 7 — Hardening & launch prep
 
 ### Open questions for Tim
-- `seed/colorado_camps.csv` is not in the repo (checked `main`, this branch, and `claude/peaceful-thompson-yca44a`). Waiting for it before starting. (2026-12-03)
-- Branch `claude/peaceful-thompson-yca44a` holds an earlier PioCamp build (Prisma-based, not Supabase). Should it be ignored, or is anything from it wanted? (2026-12-03)
+- _(none open)_
+- ~~`seed/colorado_camps.csv` missing~~ — resolved 2026-12-03: Tim supplied it; saved, verified 38 rows × 15 columns.
+- ~~What to do with `claude/peaceful-thompson-yca44a`~~ — resolved 2026-12-03: ignore it (see Decisions).
