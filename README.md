@@ -52,6 +52,16 @@ Apply the database migrations and local seed:
 npm run db:reset
 ```
 
+Load camps and demo data:
+
+```bash
+npm run seed
+```
+
+This imports the 38 real Colorado camps from `seed/colorado_camps.csv` as unclaimed listings, then creates 8 fictional **DEMO** camps and 5 fictional families. Both steps are safe to re-run. Edit the CSV and run `npm run seed:camps` again to update listings.
+
+Without a Mapbox token every real camp is placed at its approximate city center. Add `NEXT_PUBLIC_MAPBOX_TOKEN` to `.env.local` and run `npm run seed:camps` again to place them at their real addresses (results are cached in `seed/geocode-cache.json`).
+
 Start the app:
 
 ```bash
@@ -65,6 +75,15 @@ Open http://localhost:3000.
 - **Family:** go to `/signup` and create an account. You land on `/family`.
 - **Camp:** go to `/camps/signup` and create an account. You land on `/camp`.
 - **Admin:** go to `/admin/signup` and sign up with `admin@piocamp.test` (pre-approved in the local seed). You land on `/admin`.
+
+**Demo accounts** (from `npm run seed`, local password `piocamp-demo-2027`):
+
+| Who                  | Email                                                                                                |
+| -------------------- | ---------------------------------------------------------------------------------------------------- |
+| Families             | `family1@demo.piocamp.test` … `family5@demo.piocamp.test` (`family2.partner@…` is a second guardian) |
+| Camp owner           | `owner.sunny-peaks@demo.piocamp.test` (also `owner.rocket-lab`, `owner.mile-high-soccer`, …)         |
+| Camp manager / staff | `manager.sunny-peaks@demo.piocamp.test`, `staff.sunny-peaks@demo.piocamp.test`                       |
+| Admin                | `admin@demo.piocamp.test`                                                                            |
 
 Admin accounts need an approved email. To approve another one:
 
@@ -83,6 +102,10 @@ The design style guide is at `/styleguide` (development only).
 | `npm run dev`           | Start the app on port 3000                          |
 | `npm run build`         | Production build                                    |
 | `npm test`              | Unit tests (Vitest)                                 |
+| `npm run test:db`       | Database security (RLS) tests; needs local Supabase |
+| `npm run seed`          | Import real camps + create demo data                |
+| `npm run seed:camps`    | Import / update real camps from the CSV only        |
+| `npm run seed:demo`     | Rebuild demo camps, families and registrations only |
 | `npm run lint`          | ESLint                                              |
 | `npm run typecheck`     | TypeScript check                                    |
 | `npm run format`        | Prettier                                            |

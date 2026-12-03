@@ -16,7 +16,11 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript > src/lib/supabase/types.ts && prettier --write src/lib/supabase/types.ts",
-    "admin:allow": "node --env-file=.env.local scripts/admin-allow.mjs"
+    "admin:allow": "node --env-file=.env.local scripts/admin-allow.mjs",
+    "seed": "npm run seed:camps && npm run seed:demo",
+    "seed:camps": "tsx --env-file=.env.local seed/import-camps.ts",
+    "seed:demo": "tsx --env-file=.env.local seed/demo.ts",
+    "test:db": "vitest run --config vitest.db.config.mts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.10",
@@ -26,6 +30,7 @@
     "@supabase/supabase-js": "^2.120.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "csv-parse": "^7.0.3",
     "lucide-react": "^1.87.0",
     "next": "15.5.29",
     "react": "19.1.0",
@@ -48,6 +53,7 @@
     "prettier-plugin-tailwindcss": "^0.8.1",
     "supabase": "^3.5.0",
     "tailwindcss": "^4",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^5.1.2"
   }

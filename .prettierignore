@@ -1,7 +1,6 @@
 .next
 node_modules
 supabase/.temp
-src/lib/supabase/types.ts
 package-lock.json
 PIOCAMP_BUILD.md
 seed/*.csv

@@ -417,10 +417,25 @@ Claude Code: when a phase needs one of these, tell me exactly what to sign up fo
 - 2026-12-03 (Phase 0): Portal URLs: Family dashboard `/family`, Camp Portal `/camp`, Admin `/admin` (sign-in at `/admin/login`). The public directory is `/camps`; `login` and `signup` are reserved and can't be camp slugs.
 - 2026-12-03 (Phase 0): Auth forms use server actions + Zod (shared schemas in `src/lib/auth/schemas.ts`) and work without JavaScript. React Hook Form comes in with the bigger forms (Phase 3 onboarding).
 - 2026-12-03 (Phase 0): Google sign-in (optional in spec) is not built yet. MFA for admins/camp owners is deferred to Phase 7 hardening.
+- 2026-12-03 (Phase 1): **Child health encryption uses pgcrypto + Supabase Vault**, not pgsodium (Supabase has deprecated pgsodium). The whole health record is one encrypted JSON blob in `child_health.data_encrypted`; the key is a random secret in Vault. Apps can't touch the table: they call `get_child_health()` / `upsert_child_health()`, which apply the same access rules as `children` and write an `audit_log` row whenever a camp or admin reads a record. Allowed fields are the spec's list (validated in the function).
+- 2026-12-03 (Phase 1): Camp billing data (`legal_name`, `ein`, `commission_pct`, `stripe_account_id`) moved from `camp_orgs` to a separate `camp_org_private` table that only the camp's **owner** and admins can read. `camp_orgs` is publicly readable for live camps, and Postgres can't hide columns per user, so splitting the table is the safe way to keep EIN/commission private.
+- 2026-12-03 (Phase 1): Status-like columns use `text` + `check` constraints instead of Postgres enums, so new values don't need enum migrations.
+- 2026-12-03 (Phase 1): Admin-only fields on `camp_orgs` (status, listing status, demo/featured flags, slug, claim and verification fields) and on `camp_org_private` (commission, Stripe account) are guarded by triggers. Camp owners/managers can edit the rest of their profile.
+- 2026-12-03 (Phase 1): Orders and registrations can't be written from the browser at all; checkout (Phase 4) creates them server-side. Camp staff may only update check-in/check-out dates on registrations.
+- 2026-12-03 (Phase 1): Camp access to a child = a `confirmed` or `waitlisted` registration at a session that ended no more than `platform_settings.camp_child_access_months` (default 12) ago. Covers the child, their documents, and their household's guardians, emergency contacts and pickups. Siblings who aren't registered stay hidden.
+- 2026-12-03 (Phase 1): Added columns the import needs: `camp_orgs.is_demo`, `operator_type`, `scholarships_note`, `has_scholarships`, `is_featured`; `locations.city`, `area`, `location_precision`; `programs.ages_display`, `schedule_notes`, `sports`, `program_kind`, `transportation`, `licensed_childcare`. Also `platform_settings` (default/nonprofit commission, access window).
+- 2026-12-03 (Phase 1): **CSV import rules.** Camp name is split on " – ": left = camp (slug = upsert key), right = program. Ages: age ranges → `min_age/max_age`; grade ranges → `min_grade/max_grade` (Pre-K = −1, K = 0); "5+" → min age only; unclear text → null, with the original kept in `ages_display`. Re-running never overwrites a camp that has been claimed or is a partner. Programs removed from the CSV are not deleted.
+- 2026-12-03 (Phase 1): **Accessibility features come only from `accessibility_inclusion_notes`, and only from explicit wording** (e.g. "wheelchair", "ASL", "nut-free"). Notes describing a program *for* kids with disabilities, or "adaptive/inclusive", map to `inclusion_program` (8 camps; see open questions). "All ability levels welcome… per the ADA" maps to nothing. The CSV's "Inclusion / Adaptive" camp type is not used as a feature or a type.
+- 2026-12-03 (Phase 1): Camp types map onto the spec 6.2 list (STEM/Science/Coding → STEM/Coding, Animals → Outdoor & Nature, Performing Arts → Theater & Dance, Adventure → Specialty/Adventure, General Day Camp → Day camp general). Sub-sports kept in `programs.sports` (`soccer`, `sailing`). Overnight camps also get the Overnight type. "Life Skills" has no match and is dropped (warning printed).
+- 2026-12-03 (Phase 1): **Map locations.** A single street address is geocoded with Mapbox (exact only if Mapbox matches it at address/place level). Lists of sites, admin offices and rows without an address use the city center and are marked `approximate` (named "Multiple / approximate location" for multi-site camps). Children's Hospital CamPossible has no city, so it has no map pin (`unknown`). Results are cached in `seed/geocode-cache.json` so re-runs don't call Mapbox. **No Mapbox token yet, so all 38 are currently approximate.**
+- 2026-12-03 (Phase 1): Demo data: 8 "DEMO –" camps (78 sessions, June 7–Aug 13 2027; July 5 week runs Tue–Fri at 80% price), 5 fictional families with 9 kids, 11 registrations (incl. one waitlisted and one cancelled), all accounts `@demo.piocamp.test`. Demo registration window opens Nov 1 2026 so checkout can be tested now. The demo seed refuses to run against a non-local database unless `SEED_DEMO_PASSWORD` is set. Bright Futures (nonprofit) uses a 7.5% commission to exercise per-camp rates.
+- 2026-12-03 (Phase 1): Commission is computed on what the family pays for each registration (after discounts), rounded half-up to the cent (`src/lib/pricing/commission.ts`).
+- 2026-12-03 (Phase 1): Demo camps are hidden via `hideDemoCamps()` (`src/lib/catalog/demo.ts`); every public catalog query in Phase 2 must use it.
+- 2026-12-03 (Phase 1): Deferred to the phase that uses them: tables for "notify me when this camp joins", claim requests and "report incorrect info" (Phases 2/6).
 
 ### Phase status
-- [x] Phase 0 — Foundation (2026-12-03; awaiting Tim's OK)
-- [ ] Phase 1 — Data model + seed data
+- [x] Phase 0 — Foundation (approved 2026-12-03)
+- [x] Phase 1 — Data model + seed data (2026-12-03; awaiting Tim's OK)
 - [ ] Phase 2 — Family discovery
 - [ ] Phase 3 — Family profiles & dashboard
 - [ ] Phase 4 — Cart & checkout
@@ -429,6 +444,8 @@ Claude Code: when a phase needs one of these, tell me exactly what to sign up fo
 - [ ] Phase 7 — Hardening & launch prep
 
 ### Open questions for Tim
-- _(none open)_
+- **Please review the 8 camps marked as an "inclusion program"** (from their accessibility notes): Boulder Parks & Rec, Camp Amico, Camp Paha, Easterseals Yay! Camp, Colorado Lions Camp, CamPossible, Colorado Center for the Blind, Colorado Conservatory of Dance (adaptive). OK to show them under the "Inclusion program" filter? (2026-12-03)
+- Longmont Recreation and Commerce City have "CCAP-approved" in the accessibility column. That's childcare financial aid, not accessibility. Should I move it to scholarships in the CSV? For now it shows as their inclusion note text and adds no accessibility feature. (2026-12-03)
+- Mapbox token needed to place camps at real addresses (see Section 13). (2026-12-03)
 - ~~`seed/colorado_camps.csv` missing~~ — resolved 2026-12-03: Tim supplied it; saved, verified 38 rows × 15 columns.
 - ~~What to do with `claude/peaceful-thompson-yca44a`~~ — resolved 2026-12-03: ignore it (see Decisions).
