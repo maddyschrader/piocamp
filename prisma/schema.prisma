@@ -1,0 +1,604 @@
+// Prisma schema for the Colorado camps marketplace platform.
+// Learn more: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Accounts & access control
+// ---------------------------------------------------------------------------
+
+enum UserRole {
+  FAMILY
+  CAMP_STAFF
+  PLATFORM_ADMIN
+}
+
+enum OrgMemberRole {
+  OWNER
+  ADMIN
+  STAFF
+  NURSE
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  passwordHash  String?
+  emailVerified DateTime?
+  name          String?
+  phone         String?
+  role          UserRole  @default(FAMILY)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Family-side relations
+  campers Camper[]
+  orders  Order[]
+  address Address?
+
+  // Camp-side relations
+  orgMemberships  OrganizationMember[]
+  staffAssignments StaffAssignment[]
+
+  accounts Account[]
+  sessions Session[]
+
+  @@map("users")
+}
+
+// Auth.js adapter models
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("auth_sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+model Address {
+  id         String  @id @default(cuid())
+  userId     String  @unique
+  line1      String
+  line2      String?
+  city       String
+  state      String  @default("CO")
+  postalCode String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("addresses")
+}
+
+// ---------------------------------------------------------------------------
+// Organizations (camp providers) — the multi-tenant boundary
+// ---------------------------------------------------------------------------
+
+enum OrganizationStatus {
+  PENDING
+  APPROVED
+  SUSPENDED
+}
+
+model Organization {
+  id                   String             @id @default(cuid())
+  name                 String
+  slug                 String             @unique
+  description          String?
+  logoUrl              String?
+  websiteUrl           String?
+  contactEmail         String
+  contactPhone         String?
+  status               OrganizationStatus @default(PENDING)
+  stripeAccountId      String?
+  stripeOnboardingDone Boolean            @default(false)
+  platformFeeBps       Int                @default(500) // 5.00% default marketplace fee
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  members         OrganizationMember[]
+  programs        Program[]
+  waiverTemplates WaiverTemplate[]
+  discountCodes   DiscountCode[]
+  bunks           Bunk[]
+  jobPostings     StaffJobPosting[]
+  announcements   Announcement[]
+
+  @@map("organizations")
+}
+
+model OrganizationMember {
+  id             String        @id @default(cuid())
+  organizationId String
+  userId         String
+  role           OrgMemberRole @default(STAFF)
+  title          String? // e.g. "Camp Director", "Head Nurse", "Counselor"
+  createdAt      DateTime      @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@map("organization_members")
+}
+
+// ---------------------------------------------------------------------------
+// Programs & sessions (the "products" families browse and book)
+// ---------------------------------------------------------------------------
+
+enum ProgramCategory {
+  SPORTS
+  ARTS
+  STEM
+  OUTDOOR_ADVENTURE
+  ACADEMIC
+  PERFORMING_ARTS
+  MUSIC
+  DAY_CAMP
+  OVERNIGHT_CAMP
+  SPECIAL_NEEDS
+  OTHER
+}
+
+model Program {
+  id             String          @id @default(cuid())
+  organizationId String
+  title          String
+  slug           String
+  description    String
+  category       ProgramCategory @default(OTHER)
+  ageMin         Int
+  ageMax         Int
+  locationName   String
+  addressLine1   String?
+  city           String
+  state          String          @default("CO")
+  postalCode     String?
+  isPublished    Boolean         @default(false)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  sessions     CampSession[]
+  waiverLinks  ProgramWaiver[]
+
+  @@unique([organizationId, slug])
+  @@index([category])
+  @@index([city, state])
+  @@map("programs")
+}
+
+model CampSession {
+  id                   String    @id @default(cuid())
+  programId            String
+  name                 String
+  startDate            DateTime
+  endDate              DateTime
+  daysOfWeek           Int[] // 0=Sun .. 6=Sat, for multi-week/day camps
+  dailyStartTime       String // "09:00"
+  dailyEndTime         String // "16:00"
+  capacity             Int
+  priceCents           Int
+  earlyBirdPriceCents  Int?
+  earlyBirdDeadline    DateTime?
+  registrationDeadline DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  program        Program            @relation(fields: [programId], references: [id], onDelete: Cascade)
+  registrations  Registration[]
+  activities     ScheduleActivity[]
+  attendanceDays AttendanceDay[]
+  bunkAssignments BunkAssignment[]
+  staffAssignments StaffAssignment[]
+  healthLogEntries HealthLogEntry[]
+
+  @@index([programId])
+  @@index([startDate, endDate])
+  @@map("camp_sessions")
+}
+
+model ScheduleActivity {
+  id        String   @id @default(cuid())
+  sessionId String
+  title     String
+  startTime String // "10:00"
+  endTime   String // "10:45"
+  location  String?
+  notes     String?
+
+  session CampSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("schedule_activities")
+}
+
+// Cabins/bunks/groups that campers are assigned to within a session (CampMinder-style).
+model Bunk {
+  id             String  @id @default(cuid())
+  organizationId String
+  name           String
+  capacity       Int?
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  assignments  BunkAssignment[]
+
+  @@map("bunks")
+}
+
+model BunkAssignment {
+  id        String   @id @default(cuid())
+  bunkId    String
+  sessionId String
+  camperId  String
+  createdAt DateTime @default(now())
+
+  bunk    Bunk        @relation(fields: [bunkId], references: [id], onDelete: Cascade)
+  session CampSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  camper  Camper      @relation(fields: [camperId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, camperId])
+  @@map("bunk_assignments")
+}
+
+// ---------------------------------------------------------------------------
+// Staff management (CampMinder-style HR module)
+// ---------------------------------------------------------------------------
+
+enum StaffApplicationStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  INTERVIEWING
+  OFFERED
+  HIRED
+  REJECTED
+  WITHDRAWN
+}
+
+model StaffJobPosting {
+  id             String   @id @default(cuid())
+  organizationId String
+  title          String
+  description    String
+  isOpen         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  applications StaffApplication[]
+
+  @@map("staff_job_postings")
+}
+
+model StaffApplication {
+  id              String                 @id @default(cuid())
+  jobPostingId    String
+  applicantName   String
+  applicantEmail  String
+  applicantPhone  String?
+  status          StaffApplicationStatus @default(SUBMITTED)
+  resumeUrl       String?
+  notes           String?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  jobPosting StaffJobPosting @relation(fields: [jobPostingId], references: [id], onDelete: Cascade)
+
+  @@map("staff_applications")
+}
+
+// Which staff member works which session, e.g. counselor assigned to a specific week.
+model StaffAssignment {
+  id        String   @id @default(cuid())
+  sessionId String
+  userId    String
+  role      String // free-text working title for this assignment, e.g. "Lead Counselor"
+  createdAt DateTime @default(now())
+
+  session CampSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, userId])
+  @@map("staff_assignments")
+}
+
+// ---------------------------------------------------------------------------
+// Families & campers
+// ---------------------------------------------------------------------------
+
+model Camper {
+  id                 String   @id @default(cuid())
+  familyUserId       String
+  firstName          String
+  lastName            String
+  dateOfBirth        DateTime
+  gradeLevel         String?
+  allergies          String?
+  medicalConditions  String?
+  medications        String?
+  physicianName      String?
+  physicianPhone     String?
+  insuranceProvider  String?
+  insurancePolicyNum String?
+  emergencyContacts  Json?
+  photoReleaseOk     Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  family          User               @relation(fields: [familyUserId], references: [id], onDelete: Cascade)
+  registrations   Registration[]
+  waivers         WaiverSubmission[]
+  attendance      AttendanceRecord[]
+  bunkAssignments BunkAssignment[]
+  healthLogEntries HealthLogEntry[]
+
+  @@index([familyUserId])
+  @@map("campers")
+}
+
+// ---------------------------------------------------------------------------
+// Registrations, orders & payments
+// ---------------------------------------------------------------------------
+
+enum RegistrationStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  WAITLISTED
+  CANCELLED
+  REFUNDED
+}
+
+model Registration {
+  id         String             @id @default(cuid())
+  camperId   String
+  sessionId  String
+  orderId    String?
+  status     RegistrationStatus @default(PENDING_PAYMENT)
+  priceCents Int
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+
+  camper     Camper             @relation(fields: [camperId], references: [id], onDelete: Cascade)
+  session    CampSession        @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  order      Order?             @relation(fields: [orderId], references: [id])
+  attendance AttendanceRecord[]
+
+  @@unique([camperId, sessionId])
+  @@index([sessionId, status])
+  @@map("registrations")
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  PARTIALLY_REFUNDED
+  REFUNDED
+  FAILED
+}
+
+model Order {
+  id                    String      @id @default(cuid())
+  familyUserId          String
+  status                OrderStatus @default(PENDING)
+  subtotalCents         Int
+  discountCents         Int         @default(0)
+  totalCents            Int
+  stripePaymentIntentId String?
+  discountCodeId        String?
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+
+  family        User           @relation(fields: [familyUserId], references: [id])
+  discountCode  DiscountCode?  @relation(fields: [discountCodeId], references: [id])
+  registrations Registration[]
+  payouts       OrgPayout[]
+
+  @@index([familyUserId])
+  @@map("orders")
+}
+
+// Tracks how an order's total is split across organizations for payout/refund purposes,
+// since a single checkout can include sessions from multiple camp providers.
+model OrgPayout {
+  id               String   @id @default(cuid())
+  orderId          String
+  organizationId   String
+  grossAmountCents Int
+  platformFeeCents Int
+  netAmountCents   Int
+  stripeTransferId String?
+  createdAt        DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@map("org_payouts")
+}
+
+model DiscountCode {
+  id             String    @id @default(cuid())
+  organizationId String
+  code           String
+  percentOff     Int?
+  amountOffCents Int?
+  maxRedemptions Int?
+  timesRedeemed  Int       @default(0)
+  expiresAt      DateTime?
+  active         Boolean   @default(true)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  orders       Order[]
+
+  @@unique([organizationId, code])
+  @@map("discount_codes")
+}
+
+// ---------------------------------------------------------------------------
+// Waivers & forms
+// ---------------------------------------------------------------------------
+
+model WaiverTemplate {
+  id             String   @id @default(cuid())
+  organizationId String
+  title          String
+  bodyMarkdown   String
+  isRequired     Boolean  @default(true)
+  version        Int      @default(1)
+  createdAt      DateTime @default(now())
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  programLinks ProgramWaiver[]
+  submissions  WaiverSubmission[]
+
+  @@map("waiver_templates")
+}
+
+model ProgramWaiver {
+  programId        String
+  waiverTemplateId String
+
+  program        Program        @relation(fields: [programId], references: [id], onDelete: Cascade)
+  waiverTemplate WaiverTemplate @relation(fields: [waiverTemplateId], references: [id], onDelete: Cascade)
+
+  @@id([programId, waiverTemplateId])
+  @@map("program_waivers")
+}
+
+model WaiverSubmission {
+  id               String   @id @default(cuid())
+  waiverTemplateId String
+  camperId         String
+  signedByName     String
+  signedAt         DateTime @default(now())
+  ipAddress        String?
+
+  waiverTemplate WaiverTemplate @relation(fields: [waiverTemplateId], references: [id], onDelete: Cascade)
+  camper         Camper         @relation(fields: [camperId], references: [id], onDelete: Cascade)
+
+  @@unique([waiverTemplateId, camperId])
+  @@map("waiver_submissions")
+}
+
+// ---------------------------------------------------------------------------
+// Attendance
+// ---------------------------------------------------------------------------
+
+model AttendanceDay {
+  id        String   @id @default(cuid())
+  sessionId String
+  date      DateTime
+
+  session CampSession        @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  records AttendanceRecord[]
+
+  @@unique([sessionId, date])
+  @@map("attendance_days")
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  NOT_MARKED
+}
+
+model AttendanceRecord {
+  id              String           @id @default(cuid())
+  attendanceDayId String
+  registrationId  String
+  camperId        String
+  status          AttendanceStatus @default(NOT_MARKED)
+  checkedInAt     DateTime?
+  checkedOutAt    DateTime?
+  checkedOutBy    String?
+  notes           String?
+
+  attendanceDay AttendanceDay @relation(fields: [attendanceDayId], references: [id], onDelete: Cascade)
+  registration  Registration  @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  camper        Camper        @relation(fields: [camperId], references: [id], onDelete: Cascade)
+
+  @@unique([attendanceDayId, registrationId])
+  @@map("attendance_records")
+}
+
+// ---------------------------------------------------------------------------
+// Health center (CampMinder-style medical module)
+// ---------------------------------------------------------------------------
+
+enum HealthLogType {
+  MEDICATION
+  INJURY
+  ILLNESS
+  GENERAL_VISIT
+}
+
+model HealthLogEntry {
+  id         String        @id @default(cuid())
+  sessionId  String
+  camperId   String
+  type       HealthLogType
+  notes      String
+  loggedById String?
+  loggedAt   DateTime      @default(now())
+
+  session CampSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  camper  Camper      @relation(fields: [camperId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([camperId])
+  @@map("health_log_entries")
+}
+
+// ---------------------------------------------------------------------------
+// Family communications
+// ---------------------------------------------------------------------------
+
+model Announcement {
+  id             String   @id @default(cuid())
+  organizationId String
+  title          String
+  body           String
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@map("announcements")
+}
