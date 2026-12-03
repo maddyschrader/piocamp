@@ -11,12 +11,22 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "csv-parse/sync";
 import { adminClient, must } from "./lib/admin-client";
-import { CachedGeocoder, isExactMatch, MapboxGeocoder, NoGeocoder, type Geocoder } from "./lib/geocode";
+import {
+  CachedGeocoder,
+  CensusGeocoder,
+  ChainGeocoder,
+  isExactMatch,
+  MapboxGeocoder,
+  NominatimGeocoder,
+  NoGeocoder,
+  type Geocoder,
+} from "./lib/geocode";
 import {
   adaFeaturesFromNotes,
   campSlug,
   CSV_COLUMNS,
-  hasScholarships,
+  financialAid,
+  splitAccessibilityNotes,
   isNonprofit,
   mapCampTypes,
   parseAges,
@@ -43,17 +53,19 @@ function readCsv(path: string): CsvRow[] {
 }
 
 async function main() {
-  const csvPath = process.argv[2] ?? join(__dirname, "colorado_camps.csv");
+  const csvPath = process.argv.slice(2).find((a) => !a.startsWith("--")) ?? join(__dirname, "colorado_camps.csv");
   const rows = readCsv(csvPath);
   const { client: db } = adminClient();
 
+  // --offline: use only seed/geocode-cache.json (no network calls).
+  const offline = process.argv.includes("--offline");
   const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
-  const inner: Geocoder = token ? new MapboxGeocoder(token) : new NoGeocoder();
-  const geocoder = token ? new CachedGeocoder(inner, CACHE_PATH) : inner;
-  if (!token) {
-    console.warn("⚠ NEXT_PUBLIC_MAPBOX_TOKEN isn't set: every camp gets an approximate city-center location.");
-    console.warn("  Add the token to .env.local and re-run to place camps at their real addresses.\n");
-  }
+  const inner: Geocoder = offline
+    ? new NoGeocoder()
+    : token
+      ? new MapboxGeocoder(token)
+      : new ChainGeocoder([new CensusGeocoder(), new NominatimGeocoder()]);
+  const geocoder = new CachedGeocoder(inner, CACHE_PATH);
 
   const report: Array<Record<string, string>> = [];
   const warnings: string[] = [];
@@ -75,6 +87,9 @@ async function main() {
       continue;
     }
 
+    const aid = financialAid(row.scholarships, row.accessibility_inclusion_notes);
+    const accessNotes = splitAccessibilityNotes(row.accessibility_inclusion_notes).accessibility ?? "";
+
     // --- camp_orgs ---------------------------------------------------------
     const camp = must(
       await db
@@ -90,8 +105,8 @@ async function main() {
             last_verified_at: blank(row.last_checked),
             operator_type: blank(row.operator_type),
             is_nonprofit: isNonprofit(row.operator_type),
-            scholarships_note: blank(row.scholarships),
-            has_scholarships: hasScholarships(row.scholarships),
+            financial_aid_note: aid.note,
+            has_financial_aid: aid.available,
             status: "live",
             listing_status: "unclaimed",
             is_demo: false,
@@ -109,12 +124,12 @@ async function main() {
     let lng = plan.fallback?.lng ?? null;
     let precision: "exact" | "approximate" | "unknown" = lat === null ? "unknown" : "approximate";
     if (plan.geocodeQuery) {
-      const hit = await geocoder.geocode(plan.geocodeQuery);
+      const hit = await geocoder.geocode(plan.geocodeQuery, { city: plan.city });
       if (isExactMatch(hit)) {
         lat = hit.lat;
         lng = hit.lng;
         precision = "exact";
-      } else if (geocoder.name !== new NoGeocoder().name) {
+      } else if (!offline) {
         warnings.push(`${campName}: couldn't find "${plan.geocodeQuery}" exactly; using the city center.`);
       }
     }
@@ -147,7 +162,7 @@ async function main() {
     }
     for (const t of types.unmapped)
       warnings.push(`${campName}: camp type "${t}" isn't in the PioCamp type list (ignored).`);
-    const ada = adaFeaturesFromNotes(row.accessibility_inclusion_notes);
+    const ada = adaFeaturesFromNotes(accessNotes);
 
     must(
       await db
@@ -166,7 +181,7 @@ async function main() {
             max_grade: ages.maxGrade,
             ages_display: blank(row.ages_published),
             day_or_overnight: dayOrOvernight,
-            inclusion_notes: blank(row.accessibility_inclusion_notes),
+            inclusion_notes: blank(accessNotes),
             ada_features: ada,
             schedule_notes: blank(row.schedule_notes),
             status: "published",
@@ -193,7 +208,7 @@ async function main() {
     });
   }
 
-  if (geocoder instanceof CachedGeocoder) geocoder.save();
+  if (!offline) geocoder.save();
 
   console.table(report);
   for (const w of warnings) console.warn(`⚠ ${w}`);

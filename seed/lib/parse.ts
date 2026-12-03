@@ -185,8 +185,32 @@ export function adaFeaturesFromNotes(notes: string): string[] {
 // Scholarships / operator
 // ---------------------------------------------------------------------------
 
-export function hasScholarships(raw: string): boolean {
-  return /^yes\b|ccap/i.test(raw.trim());
+/** Childcare-assistance wording (Colorado Child Care Assistance Program). Financial aid, not accessibility. */
+const FINANCIAL_AID_NOTE = /\bCCAP\b/i;
+
+/**
+ * Split the accessibility notes column: parts about CCAP are financial aid and come out of the
+ * accessibility notes. Notes are separated by ";".
+ */
+export function splitAccessibilityNotes(notes: string): { accessibility: string | null; financialAid: string | null } {
+  const parts = notes
+    .split(";")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const aid = parts.filter((p) => FINANCIAL_AID_NOTE.test(p));
+  const rest = parts.filter((p) => !FINANCIAL_AID_NOTE.test(p));
+  return { accessibility: rest.length ? rest.join("; ") : null, financialAid: aid.length ? aid.join("; ") : null };
+}
+
+/** "Financial aid available": scholarships column says yes, or CCAP is accepted (either column). */
+export function financialAid(
+  scholarships: string,
+  accessibilityNotes: string,
+): { available: boolean; note: string | null } {
+  const aidFromNotes = splitAccessibilityNotes(accessibilityNotes).financialAid;
+  const available = /^yes\b|ccap/i.test(scholarships.trim()) || aidFromNotes !== null;
+  const note = [scholarships.trim(), aidFromNotes].filter(Boolean).join(" — ") || null;
+  return { available, note };
 }
 
 export function isNonprofit(operatorType: string): boolean {

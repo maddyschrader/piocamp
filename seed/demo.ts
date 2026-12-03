@@ -179,7 +179,7 @@ async function seedCamps(db: AdminClient, password: string, commonIds: Map<strin
           email: email(`hello.${c.key}`),
           phone: `303-555-01${String(50 + index).padStart(2, "0")}`,
           is_nonprofit: c.isNonprofit ?? false,
-          has_scholarships: c.hasScholarships ?? false,
+          has_financial_aid: c.hasFinancialAid ?? false,
           staff_ratio: c.staffRatio,
           license_number: c.programs.some((p) => p.licensedChildcare) ? `DEMO-LIC-${1000 + index}` : null,
           insurance_on_file: true,

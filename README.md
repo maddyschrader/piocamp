@@ -60,7 +60,9 @@ npm run seed
 
 This imports the 38 real Colorado camps from `seed/colorado_camps.csv` as unclaimed listings, then creates 8 fictional **DEMO** camps and 5 fictional families. Both steps are safe to re-run. Edit the CSV and run `npm run seed:camps` again to update listings.
 
-Without a Mapbox token every real camp is placed at its approximate city center. Add `NEXT_PUBLIC_MAPBOX_TOKEN` to `.env.local` and run `npm run seed:camps` again to place them at their real addresses (results are cached in `seed/geocode-cache.json`).
+Camp addresses are looked up with free public geocoders (US Census, then OpenStreetMap), so no API key is needed. Results are cached in `seed/geocode-cache.json`, which is committed, so a normal run makes no lookups. Camps without a single address (or that can't be found) are placed at their city center and marked approximate. To skip the network entirely, use `npm run seed:camps -- --offline`. If `NEXT_PUBLIC_MAPBOX_TOKEN` is set, Mapbox is used for lookups instead.
+
+"Financial aid available" is set when the CSV's scholarships column says yes or a camp accepts CCAP (Colorado's childcare assistance program).
 
 Start the app:
 

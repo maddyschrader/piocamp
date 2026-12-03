@@ -6,7 +6,8 @@ import {
   adaFeaturesFromNotes,
   campSlug,
   CSV_COLUMNS,
-  hasScholarships,
+  financialAid,
+  splitAccessibilityNotes,
   isNonprofit,
   mapCampTypes,
   parseAges,
@@ -143,15 +144,45 @@ describe("adaFeaturesFromNotes", () => {
   });
 });
 
-describe("scholarships and nonprofit", () => {
+describe("financial aid", () => {
   it.each([
-    ["yes", true],
-    ["yes (Access to Awe Fund)", true],
-    ["CCAP", true],
-    ["maybe", false],
-    ["free", false],
-    ["", false],
-  ] as const)("%s → %s", (raw, expected) => expect(hasScholarships(raw)).toBe(expected));
+    ["yes", "", true],
+    ["yes (Access to Awe Fund)", "", true],
+    ["CCAP", "", true],
+    ["", "CCAP-approved", true],
+    ["maybe", "", false],
+    ["free", "", false],
+    ["", "", false],
+  ] as const)("scholarships=%j notes=%j → %s", (sch, notes, expected) => {
+    expect(financialAid(sch, notes).available).toBe(expected);
+  });
+
+  it("combines the scholarships text and the CCAP note", () => {
+    expect(financialAid("CCAP", "Daily option CCAP-approved")).toEqual({
+      available: true,
+      note: "CCAP — Daily option CCAP-approved",
+    });
+  });
+
+  it("moves CCAP out of the accessibility notes", () => {
+    expect(splitAccessibilityNotes("CCAP-approved")).toEqual({ accessibility: null, financialAid: "CCAP-approved" });
+    expect(splitAccessibilityNotes("Wheelchair accessible; CCAP-approved")).toEqual({
+      accessibility: "Wheelchair accessible",
+      financialAid: "CCAP-approved",
+    });
+    expect(splitAccessibilityNotes("For blind and visually impaired youth")).toEqual({
+      accessibility: "For blind and visually impaired youth",
+      financialAid: null,
+    });
+  });
+
+  it("leaves no CCAP text in any camp's accessibility notes", () => {
+    for (const r of rows)
+      expect(splitAccessibilityNotes(r.accessibility_inclusion_notes).accessibility ?? "").not.toMatch(/CCAP/);
+  });
+});
+
+describe("nonprofit", () => {
   it("detects nonprofits", () => {
     expect(isNonprofit("nonprofit zoo")).toBe(true);
     expect(isNonprofit("municipal")).toBe(false);

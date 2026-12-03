@@ -60,7 +60,7 @@ export type DemoCamp = {
   description: string;
   isNonprofit?: boolean;
   commissionPct?: number;
-  hasScholarships?: boolean;
+  hasFinancialAid?: boolean;
   staffRatio: string;
   location: { name: string; neighborhood: string; city: string; lat: number; lng: number; adaFeatures?: string[] };
   programs: DemoProgram[];
@@ -349,7 +349,7 @@ export const demoCamps: DemoCamp[] = [
       "A fictional inclusive day camp where kids of all abilities play together, with trained staff and low ratios.",
     isNonprofit: true,
     commissionPct: 7.5,
-    hasScholarships: true,
+    hasFinancialAid: true,
     staffRatio: "1:4",
     location: {
       name: "Bright Futures Center",

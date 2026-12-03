@@ -1,0 +1,125 @@
+{
+  "10200 Smith Rd, Denver, CO": {
+    "lat": 39.769018890054,
+    "lng": -104.874093330664,
+    "placeType": "address",
+    "relevance": 1,
+    "matched": "10200 SMITH RD, DENVER, CO, 80239"
+  },
+  "1101 13th St, Denver, CO": {
+    "lat": 39.745146018299,
+    "lng": -104.999293617136,
+    "placeType": "address",
+    "relevance": 1,
+    "matched": "1101 13TH ST, DENVER, CO, 80204"
+  },
+  "1835 Pleasant St, Boulder, CO 80302": {
+    "lat": 40.0094457,
+    "lng": -105.285648,
+    "placeType": "street",
+    "relevance": 1,
+    "matched": "Pleasant Street, Central Boulder - University Hill, Boulder, Boulder County, Colorado, 80302, United States"
+  },
+  "2001 Colorado Blvd, Denver, CO": {
+    "lat": 39.749297279224,
+    "lng": -104.940872200199,
+    "placeType": "address",
+    "relevance": 1,
+    "matched": "2001 COLORADO BLVD, DENVER, CO, 80205"
+  },
+  "2655 Industrial Lane, Broomfield, CO": {
+    "lat": 39.921457264532,
+    "lng": -105.099375088255,
+    "placeType": "address",
+    "relevance": 1,
+    "matched": "2655 INDUSTRIAL LN, BROOMFIELD, CO, 80020"
+  },
+  "2655 N Downing St, Denver, CO": {
+    "lat": 39.755460756641,
+    "lng": -104.973438933128,
+    "placeType": "address",
+    "relevance": 1,
+    "matched": "2655 DOWNING ST, DENVER, CO, 80205"
+  },
+  "3001 Industrial Lane #12, Broomfield, CO 80020": {
+    "lat": 39.922846179869,
+    "lng": -105.105292432015,
+    "placeType": "address",
+    "relevance": 1,
+    "matched": "3001 INDUSTRIAL LN, BROOMFIELD, CO, 80020"
+  },
+  "31880 Rocky Village Dr, Evergreen, CO": null,
+  "5311 Western Ave Suite 135, Boulder, CO 80301": {
+    "lat": 40.017477083251,
+    "lng": -105.229795751627,
+    "placeType": "address",
+    "relevance": 1,
+    "matched": "5311 WESTERN AVE, BOULDER, CO, 80301"
+  },
+  "71 E Yale Ave, Denver, CO": {
+    "lat": 39.667739294146,
+    "lng": -104.986733856062,
+    "placeType": "address",
+    "relevance": 1,
+    "matched": "71 E YALE AVE, DENVER, CO, 80210"
+  },
+  "Arvada Center, Arvada, CO": {
+    "lat": 39.8234464,
+    "lng": -105.0833958,
+    "placeType": "poi",
+    "relevance": 1,
+    "matched": "Arvada Center For The Arts And Humanities, 6901, West 70th Drive, Arvada, Jefferson County, Colorado, 80003, United States"
+  },
+  "Bear Creek Elementary, 2500 Table Mesa Dr, Boulder, CO 80305": {
+    "lat": 39.981119406609,
+    "lng": -105.26270818074,
+    "placeType": "address",
+    "relevance": 1,
+    "matched": "2500 TABLE MESA DR, BOULDER, CO, 80305"
+  },
+  "Boulder Country Day School, 4820 Nautilus Ct N, Boulder, CO 80301": {
+    "lat": 40.062304309127,
+    "lng": -105.203220101046,
+    "placeType": "address",
+    "relevance": 1,
+    "matched": "4820 NAUTILUS CT N, BOULDER, CO, 80301"
+  },
+  "Butterfly Pavilion, Westminster, CO": {
+    "lat": 39.887069,
+    "lng": -105.066431,
+    "placeType": "poi",
+    "relevance": 1,
+    "matched": "Butterfly Pavilion, 6252, West 104th Avenue, Westminster, Jefferson County, Colorado, 80031, United States"
+  },
+  "CSU Spur Campus, Denver, CO": null,
+  "Denver Zoo, City Park, Denver, CO": {
+    "lat": 39.7492422,
+    "lng": -104.95041,
+    "placeType": "poi",
+    "relevance": 1,
+    "matched": "Denver Zoo, 2300, Steele Street, Denver, Colorado, 80205, United States"
+  },
+  "Gates South Fields, 15099 E Fremont Dr, Aurora, CO 80016": null,
+  "Historic Elitch Theatre, Denver, CO": {
+    "lat": 39.7682901,
+    "lng": -105.0463946,
+    "placeType": "poi",
+    "relevance": 1,
+    "matched": "Historic Elitch Gardens Theatre, 4550, West 38th Avenue, Highlands Garden Village, Denver, Colorado, 80212, United States"
+  },
+  "Ritchie Center, University of Denver, Colorado": {
+    "lat": 39.6819533,
+    "lng": -104.9619345,
+    "placeType": "poi",
+    "relevance": 1,
+    "matched": "Daniel L. Ritchie Center, 2240, East Buchtel South Boulevard, Platt Park, Denver, Colorado, 80210, United States"
+  },
+  "St Vrain Memorial Building, Longmont, CO": null,
+  "Westerly Creek Elementary, 8800 E 28th Ave, Denver, Colorado": {
+    "lat": 39.756318058412,
+    "lng": -104.885494044447,
+    "placeType": "address",
+    "relevance": 1,
+    "matched": "8800 E 28TH AVE, DENVER, CO, 80238"
+  }
+}

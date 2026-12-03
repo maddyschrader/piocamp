@@ -152,7 +152,8 @@ export type Database = {
           description: string | null;
           email: string | null;
           external_url: string | null;
-          has_scholarships: boolean;
+          financial_aid_note: string | null;
+          has_financial_aid: boolean;
           id: string;
           insurance_on_file: boolean;
           is_demo: boolean;
@@ -166,7 +167,6 @@ export type Database = {
           operator_type: string | null;
           phone: string | null;
           photos: string[];
-          scholarships_note: string | null;
           slug: string;
           source_url: string | null;
           staff_ratio: string | null;
@@ -184,7 +184,8 @@ export type Database = {
           description?: string | null;
           email?: string | null;
           external_url?: string | null;
-          has_scholarships?: boolean;
+          financial_aid_note?: string | null;
+          has_financial_aid?: boolean;
           id?: string;
           insurance_on_file?: boolean;
           is_demo?: boolean;
@@ -198,7 +199,6 @@ export type Database = {
           operator_type?: string | null;
           phone?: string | null;
           photos?: string[];
-          scholarships_note?: string | null;
           slug: string;
           source_url?: string | null;
           staff_ratio?: string | null;
@@ -215,7 +215,8 @@ export type Database = {
           description?: string | null;
           email?: string | null;
           external_url?: string | null;
-          has_scholarships?: boolean;
+          financial_aid_note?: string | null;
+          has_financial_aid?: boolean;
           id?: string;
           insurance_on_file?: boolean;
           is_demo?: boolean;
@@ -229,7 +230,6 @@ export type Database = {
           operator_type?: string | null;
           phone?: string | null;
           photos?: string[];
-          scholarships_note?: string | null;
           slug?: string;
           source_url?: string | null;
           staff_ratio?: string | null;

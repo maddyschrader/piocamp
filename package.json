@@ -15,7 +15,7 @@
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
-    "db:types": "supabase gen types typescript > src/lib/supabase/types.ts && prettier --write src/lib/supabase/types.ts",
+    "db:types": "supabase gen types typescript > src/lib/supabase/types.ts.tmp && mv src/lib/supabase/types.ts.tmp src/lib/supabase/types.ts && prettier --write src/lib/supabase/types.ts",
     "admin:allow": "node --env-file=.env.local scripts/admin-allow.mjs",
     "seed": "npm run seed:camps && npm run seed:demo",
     "seed:camps": "tsx --env-file=.env.local seed/import-camps.ts",
